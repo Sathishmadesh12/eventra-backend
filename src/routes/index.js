@@ -16,6 +16,9 @@ const notifications = require('../controllers/notification.controller');
 const master = require('../controllers/master.controller');
 const users = require('../controllers/user.controller');
 const dashboard = require('../controllers/dashboard.controller');
+const env = require('../config/env');
+const emailQueue = require('../jobs/emailQueue');
+const scheduler = require('../jobs/scheduler');
 
 const router = express.Router();
 const idParam = validate(Joi.object({ id: v.uuid.required() }), 'params');
@@ -32,6 +35,20 @@ const authLimiter = rateLimit({
 
 // ---------- Health ----------
 router.get('/health', (req, res) => ok(res, { status: 'ok', time: new Date().toISOString() }));
+
+// ---------- Cron (Vercel Cron or any external scheduler) ----------
+// Sends due reminders, completes finished events and drains the email queue.
+router.get('/cron/tick', async (req, res, next) => {
+  try {
+    if (env.cronSecret && req.headers.authorization !== `Bearer ${env.cronSecret}`) throw ApiError.unauthorized('Invalid cron secret');
+    await scheduler.sendReminders();
+    await scheduler.completeFinishedEvents();
+    await emailQueue.run();
+    ok(res, { ranAt: new Date().toISOString() }, 'Cron tick complete');
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ---------- Auth ----------
 router.post('/auth/register', authLimiter, validate(v.auth.register), auth.register);
