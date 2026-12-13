@@ -5,7 +5,11 @@ const multer = require('multer');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
 
-fs.mkdirSync(env.uploadDir, { recursive: true });
+try {
+  fs.mkdirSync(env.uploadDir, { recursive: true });
+} catch (err) {
+  console.warn(`[upload] cannot create ${env.uploadDir}: ${err.message}`);
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, env.uploadDir),
