@@ -121,6 +121,13 @@ function stop() {
 
 /** Trigger an immediate run (called right after new notifications are stored). */
 function kick() {
+  if (env.isVercel) {
+    // Serverless: keep the function alive after the response until the emails are sent.
+    // eslint-disable-next-line global-require
+    const { waitUntil } = require('@vercel/functions');
+    waitUntil(run());
+    return;
+  }
   setImmediate(run);
 }
 
