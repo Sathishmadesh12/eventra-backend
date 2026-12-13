@@ -35,4 +35,10 @@ async function bootstrap() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-bootstrap();
+if (env.isVercel) {
+  // On Vercel the app is a request handler: no listen(), no background timers.
+  // Emails are sent via waitUntil after each request, reminders via Vercel Cron (/api/cron/tick).
+  module.exports = app;
+} else {
+  bootstrap();
+}
