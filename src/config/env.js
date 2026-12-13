@@ -1,3 +1,4 @@
+const os = require('os');
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -40,8 +41,13 @@ const env = {
     maxAttempts: int(process.env.EMAIL_MAX_ATTEMPTS, 3),
   },
 
-  uploadDir: path.resolve(__dirname, '../../uploads'),
+  cronSecret: process.env.CRON_SECRET || '',
+
+  // Vercel functions have a read-only filesystem except the temp folder.
+  uploadDir: process.env.VERCEL ? path.join(os.tmpdir(), 'eventra-uploads') : path.resolve(__dirname, '../../uploads'),
 };
+
+env.isVercel = Boolean(process.env.VERCEL);
 
 env.isProd = env.nodeEnv === 'production';
 
